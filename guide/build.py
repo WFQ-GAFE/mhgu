@@ -1,6 +1,6 @@
 """Build offline search and render legacy dynamic reward cells without networking."""
 from pathlib import Path
-import html, json, re, shutil, unicodedata
+import csv, html, json, re, shutil, unicodedata
 import opencc
 
 here = Path(__file__).resolve().parent
@@ -13,6 +13,11 @@ chars = {ord(k):v.split()[0] for k,v in (row.split('\t') for row in table.read_t
 chars.update(str.maketrans('亜竜撃鉄剣弾装強黒発図闘変転気実対単広戦応楽帰険覚獣栄弓鱗','亚龙击铁剑弹装强黑发图斗变转气实对单广战应乐归险觉兽荣弓鳞'))
 terms = {'天慧龙':'天彗龙','天廻龙':'天回龙','ネコ':'猫','オトモ':'随从','スロット':'插槽','シリーズ':'系列','レベル':'等级','アイテム':'道具','ダメージ':'伤害','モンスター':'怪物','エリア':'区域','クエスト':'任务','メイン':'主要','サブ':'副','ランク':'等级','クリア':'完成','ハンター':'猎人','スキル':'技能','ポイント':'点数','マップ':'地图','の':'的','を2つ以上完成之后':'完成至少两个','2つ以上完成之后':'完成至少两个','狞猛与化した鬼蛙':'狞猛化鬼蛙','女王、降临す':'女王降临','転んで跳ねて七転八倒':'连滚带跳','转んで跳ねて七转八倒':'连滚带跳','暑い热い沙漠':'酷热沙漠','磷粉':'鳞粉','乗り':'骑乘','之后开放':'后开放'}
 terms.update(json.loads((here/'zh.json').read_text('utf8')))
+with (here/'review.csv').open(encoding='utf-8-sig',newline='') as f:
+    for row in csv.DictReader(f):
+        translated=row['GU 中文名'].strip()
+        if translated:
+            terms[row['现有名称']]=html.escape(translated)
 words = re.compile('|'.join(map(re.escape,sorted(terms,key=len,reverse=True))))
 def zh(s):
     return words.sub(lambda m:terms[m[0]],s.translate(chars))

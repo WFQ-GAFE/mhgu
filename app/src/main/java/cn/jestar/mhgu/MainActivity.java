@@ -191,6 +191,14 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_title, menu);
+        menu.add("手册").setOnMenuItemClickListener(new MenuItem.OnMenuItemClickListener() {
+            @Override
+            public boolean onMenuItemClick(MenuItem selected) {
+                hideFragment();
+                mWebViewManager.toIndex();
+                return true;
+            }
+        }).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         MenuItem item = menu.findItem(R.id.action_search);
         mSearchView = (SearchView) MenuItemCompat.getActionView(item);
         initAutoComplete();
@@ -272,14 +280,9 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         int id = v.getId();
         switch (id) {
             case R.id.ll_version:
-                if (!isVersionGetting) {
-                    mModel.getVersion();
-                } else {
-                    if (mVersion.getVersion() > BuildConfig.VERSION_CODE) {
-                        mDrawer.closeDrawers();
-                        update();
-                    }
-                }
+                mDrawer.closeDrawers();
+                hideFragment();
+                mWebViewManager.toIndex();
                 break;
             case R.id.fab_top:
                 mWebViewManager.toTop();

@@ -22,7 +22,9 @@ progress{width:100%;accent-color:#226b5b}footer{font-size:12px;padding:0 20px 24
 <script src="catalog.js"></script>
 <script>
 const main=document.querySelector('main'), q=document.querySelector('#query'), tabs=document.querySelectorAll('nav button');
-const read=k=>JSON.parse(localStorage.getItem('gu.'+k)||'{}');
+function read(k){
+ try{return JSON.parse(localStorage.getItem('gu.'+k)||'{}')||{}}catch(e){return {}}
+}
 const save=(k,v)=>localStorage.setItem('gu.'+k,JSON.stringify(v));
 const done=read('done'), stars=read('stars');
 const escapeText=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');

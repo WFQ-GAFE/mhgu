@@ -4,14 +4,12 @@ android {
     sourceSets.main.assets.srcDirs = ["$buildDir/guideAssets"]
     namespace 'cn.jestar.mhgu'
     compileSdkVersion rootProject.ext.targetSdk
-    applicationVariants.all { variant ->
-        if (variant.buildType.name.contentEquals('release')) {
-            variant.outputs.all { output ->
-                outputFileName = "mhgu_${vCode}.apk"
-            }
+    buildTypes {
+        release {
+            applicationIdSuffix ".guide"
+            debuggable false
         }
     }
-
 
     defaultConfig {
         applicationId "cn.jestar.mhgu.zh"

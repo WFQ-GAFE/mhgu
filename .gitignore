@@ -10,3 +10,9 @@ captures/
 keystone.properties
 
 __pycache__/
+
+*.jks
+*.p12
+*.keystore
+*.apk
+*.idsig

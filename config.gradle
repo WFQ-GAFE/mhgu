@@ -2,8 +2,8 @@ ext {
     //版本
     minSdk = 21
     targetSdk = 35
-vCode=310
-vName='3.1.0'
+vCode=320
+vName='3.2.0'
     supportV = "27.1.1"
     architectureV = "1.1.1"
     //android支持库

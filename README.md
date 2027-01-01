@@ -1,82 +1,33 @@
-# mhgu
-怪物猎人GU的资料库
+# MHGU 中文攻略 · Android 测试版
 
-## 说明
-在贴吧上看到**剑似轻狂**的贴子[链接](https://tieba.baidu.com/p/5610999048)，感谢他做的APP。可惜太监了。
+这是以 [jestar719/mhgu](https://github.com/jestar719/mhgu) 为基础的社区维护版，面向 Switch《怪物猎人 Generations Ultimate》玩家。原版说明保存在 [上游说明](UPSTREAM.md)。
 
-看得日文很不爽，然后就自己做。因为手头上有项目的原因，只能在闲时断断续续的搞。期间解析HTML很蛋疼，写代码时想法又太多，花费了不少时间
+## 安装与使用
 
-现在休假中，对需求重新整理，然后按需求表一步步来做。
+从 [Android 构建记录](https://github.com/WFQ-GAFE/mhgu/actions/workflows/android.yml) 打开成功的构建，在 Artifacts 下载 MHGU-ZH，解压后安装 APK。最低 Android 5.0，手册需要支持现代 JavaScript 的 Android System WebView。
 
-其中最重要的翻译，实在是太烦琐了，只能寻找有志之士帮忙了处理了。
+测试包使用独立包名 cn.jestar.mhgu.zh，可与旧版并存。旧版配装不会自动迁移。每次云端构建使用临时调试签名，跨构建可能需要卸载旧测试版。卸载会清除本地记录。
 
-已经提取文本，放在[Google在线文本](https://docs.google.com/spreadsheets/d/1hw0ZgkxVsN_2pb9WyNlavaQhKN5yJU51tX52fC4ep5Q/edit?usp=sharing)，[腾讯在线文本](https://docs.qq.com/sheet/DTWJacUxUbWJsc0F3)上，所有人都可以编辑
+- 在「集会所」查看 1 星至 G4 的 73 个目标。红字表示紧急任务，勾选记录进度，点击目标查看地图与报酬。
+- 在「狞猛化」查看 HR6 开放条件、两项入门任务及常用材料。证Ⅰ与证Ⅱ等是不同道具。
+- 搜索框匹配页面标题和任务目标，支持部分简繁写法。点星标收藏，点「全目录」进入旧版资料，点工具栏「手册」返回。
+- 从侧栏进入配装。进度、收藏和配装保存在设备上，无需登录。
 
+## 数据范围
 
-当某页文本都翻译完了，我会进行处理，然后发布新版本
+路线按 [GU 关键任务表](https://www.rpgsite.net/feature/7710-monster-hunter-generations-ultimate-key-quests-all-quests-guide-for-low-high-and-g-rank) 整理，另参考 [狞猛鬼蛙前置条件](https://monsterhunterwiki.org/wiki/The_Frog_of_War_%28MHGU_Quest%29) 和 [任务报酬](https://mhgu.kiranico.com/quest/3b333)。路线使用中文目标简称，不能当作游戏任务原名检索表。
 
-### 项目结构
- * app 主项目  基本结构已经确立，后期主要更新数据库及assets里的html
+底层数据库、图标和详情继承自上游 MHXX 项目。当前索引包含 9,043 页，并非所有页面都已核对 GU 中文版。尤其是日版联动任务、武器、随从装备与村民委托。标题含假名的初筛清单见 [review.csv](guide/review.csv)。清单之外也可能存在错译，原始配装数据库暂未同步所有显示名。
 
- * convert Java库，用与HTML的数据提取。主要使用Junit工作
+## 本地构建
 
- * dbwrapper 数据库制作APP，根据提取的数据制作数据库，帮助主项目分离数据库初始化的过程。主项目初始化时只需要Copy最新的数据库就可直接使用
+准备 JDK 17、Android SDK 35、Python 3.10 以上版本、Node.js 20 以上版本。在项目根目录运行以下命令，Windows 可将 ./gradlew 换成 .\gradlew.bat。
 
- * db 数据库基础库，定义数据库相关的类，提供给app,dbwrapper使用
+```sh
+python -m pip install opencc-python-reimplemented==0.1.7
+./gradlew :app:assembleDebug
+npm install --no-save jsdom@26.1.0
+node guide/check.cjs
+```
 
- * temp 用与存放提取的数据，以Json格式保存
-    * summary 提取的各汇总数据
-    * translation 待翻译数据
-    * translated 已经翻译好的数据
-
-### 需求列表
-
-* 搜索及导航 （已完成）
-
-    导航后期根据需求不定时更新，比如各种数据的汇总，网上优秀的文章链接等。
-
-* 翻译（待协作，不定时更新）
-    * 武器
-        *  大剑  进度：已完成
-        *  太刀  进度：已完成
-        *  片手  进度：待翻译
-        *  双刀  进度：已完成
-        *  大锤  进度：已完成
-        *  盾斧  进度：已完成
-        *  虫棍  进度：已完成
-        *  斩斧  进度：已完成
-        *  长枪  进度：已完成
-        *  铳枪  进度：已完成
-        *  笛  进度：待翻译
-        *  笛旋律  进度：待翻译
-        *  弓  进度：已完成
-        *  轻弩  进度：已完成
-        *  重弩  进度：已完成
-     * 猎猫
-       * 猫武器 进度：待翻译
-       * 猫防具 进度：待翻译
-       * 猫技能  进度：待翻译
-     * 猫饭
-       * 食材 进度：已完成
-       * 料理及说明 已完成
-     * 技能
-       * 技能名 进度：已完成
-       * 技能效果名 进度：已完成
-       * 技能珠  进度：已完成
-       * 狩技 进度：已完成
-     * 其它
-       * 通用模板的文字 进度：待提取
-       * 个别未翻译的文字 进度：待翻译
-       * 繁体中文 进度：待翻译
-
-* 界面优化 （待美工妹子中）
-
-* 其它需求 （待定）
-
-### 版本发布
-* [Fir.im](https://fir.im/v4hr)
-* [Github](https://github.com/jestar719/mhgu/releases)
-* [百度网盘](https://pan.baidu.com/s/18NuZxmRKjrsLmVPXIHyGTw) 密码：5iqt
-
-
-有问题或建议请发[Email](jestar719@gmail.com)
+APK 在 app/build/outputs/apk/debug/ 下。构建时 guide/build.py 从上游资源生成简体页面和搜索索引，保留原始文件。guide/route.txt 维护任务顺序，guide/zh.json 维护显示词汇。review.csv 的最后一列用于填入核对过的译名。修改后重新构建并检查相关详情和搜索结果。CI 还会在 Android 14 模拟器上检查首页能否显示。

@@ -1,0 +1,70 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>猎人手册 · MHGU</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:720px;background:#f6f4eb;color:#173733;font:16px/1.6 sans-serif}
+header{background:#123c39;color:white;padding:20px}small{color:#f6cb7c;letter-spacing:2px}
+h1{margin:3px 0 14px;font-size:26px}input[type=search]{width:100%;padding:13px;font-size:16px;border:0;border-radius:6px}
+nav{display:flex;overflow:auto;background:#20514d}button,a{font:inherit;color:#176159;text-decoration:none}
+nav>*{flex:1;white-space:nowrap;color:white;text-align:center;padding:12px 6px;font-size:14px}
+button{background:none;border:none;padding:10px}button.active{background:#f3cf85;color:#163633;font-weight:bold}
+main{padding:14px}section,details{background:white;border-radius:8px;margin-bottom:12px;padding:12px}
+summary{font-weight:bold;padding:6px;cursor:pointer}b{color:#a74a24}p{margin:8px 0;font-size:14px}
+.row{display:flex;align-items:center;border-top:1px solid #eee;min-height:50px}
+.row a{flex:1;padding:10px 4px}.row input{width:23px;height:23px;accent-color:#23675d;margin-right:14px}
+:checked+a{text-decoration:line-through;color:#778784}em{display:block;color:#62695e;font:13px/1.5 sans-serif}
+progress{width:100%;accent-color:#226b5b}footer{font-size:12px;padding:0 20px 24px;color:#62695e}
+</style>
+<header><small>MHGU　/　离线资料库</small><h1>猎人手册</h1>
+<input type="search" id="query" placeholder="搜素材、装备、任务目标…" aria-label="搜索资料"></header>
+<nav><button>集会所</button><button>狞猛化</button><button>收藏</button><a href="index/index.html">全目录</a></nav>
+<main></main><footer>集会所路线按 GU 整理。详情沿用 MHXX 社区资料，部分译名、联动任务与 GU 有差异。</footer>
+<script src="catalog.js"></script>
+<script>
+const main=document.querySelector('main'), q=document.querySelector('#query'), tabs=document.querySelectorAll('nav button');
+const read=k=>JSON.parse(localStorage.getItem('gu.'+k)||'{}');
+const save=(k,v)=>localStorage.setItem('gu.'+k,JSON.stringify(v));
+const done=read('done'), stars=read('stars');
+const escapeText=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+let page=Number(sessionStorage.tab||0),limit=50;
+function item([url,name,info]){
+ return '<div class="row"><a href="'+url+'">'+escapeText(name)+'<em>'+escapeText(info)+'</em></a><button aria-label="收藏或取消收藏" data-star="'+url+'">'+(stars[url]?'★':'☆')+'</button></div>'
+}
+function update(){
+ let total=0,count=0;
+ document.querySelectorAll('details').forEach(d=>{
+  let n=d.querySelectorAll('input').length,c=d.querySelectorAll(':checked').length;
+  total+=n;count+=c;d.querySelector('span').textContent=c+' / '+n;
+ });
+ document.querySelector('#total').textContent='已完成 '+count+' / '+total;
+ document.querySelector('progress').value=count/total;
+}
+function draw(){
+ const norm=s=>s.toLowerCase().replace(/[的\s·・]/g,'').replace(/鱗/g,'鳞').replace(/獰/g,'狞').replace(/龍/g,'龙').replace(/天慧/g,'天彗').replace(/廻/g,'回');
+ const term=norm(q.value);
+ tabs.forEach((b,i)=>b.className=!term&&page===i?'active':'');
+ if(term||page===2){
+  const hits=catalog.filter(([url,n,g])=>term?norm(n+g).includes(term):stars[url]);
+  main.innerHTML='<section>'+hits.length+' 条'+(term?'结果':'收藏')+hits.slice(0,limit).map(item).join('')+(hits.length>limit?'<button id="more">再显示 50 条</button>':'')+'</section>';
+ }else if(page===1){
+  main.innerHTML='<section><strong>如何开放狞猛化？</strong><p>① 升至 HR6，完成两个不同的集会所 6 星关键任务。</p><p>② 完成两个不同的 6 星狞猛化任务，开放更多目标。部分任务还要求村民委托。</p><p>先刷鬼蛙。主任务报酬有狞猛化鬼蛙鳞、浸出物及狩猎之证Ⅰ。牙、爪按概率获得。</p></section><section>'+['229742','229740','227573','229856','229862','229869','229878'].map(id=>item(catalog.find(r=>r[0]==='ida/'+id+'.html'))).join('')+'<button id="hyper">查看全部狞猛素材与任务 →</button></section>';
+ }else{
+  main.innerHTML='<section><strong id="total"></strong><progress max="1"></progress><p>同级关键任务可任选顺序。联机时请自己发布紧急任务。5 星和 7 星各有两场紧急。捕获任务记得带陷阱和麻醉球。</p></section>'+
+  Object.keys(route).map(k=>'<details><summary>'+(/G/.test(k)?k:'集会所 ★'+k)+'　<span></span></summary>'+route[k].map(([id,n])=>'<div class="row"><input aria-label="完成'+n+'" type="checkbox" value="'+id+'" '+(done[id]?'checked':'')+'><a href="ida/'+id+'.html">'+n.replace('!','<b>紧急　</b>')+'</a></div>').join('')+'</details>').join('');
+  update();
+  const first=main.querySelector('input:not(:checked)');
+  if(first)first.closest('details').open=true;
+ }
+}
+function search(){limit=50;sessionStorage.term=q.value;draw()}
+tabs.forEach((b,i)=>b.onclick=()=>{page=i;sessionStorage.tab=i;q.value='';search()});
+q.oninput=search;
+main.onchange=e=>{done[e.target.value]=e.target.checked;save('done',done);update()};
+main.onclick=e=>{
+ const b=e.target,k=b.dataset.star;
+ if(k){stars[k]=!stars[k];save('stars',stars);if(page===2&&!q.value)draw();else b.textContent=stars[k]?'★':'☆'}
+ if(b.id==='more'){limit+=50;draw()}
+ if(b.id==='hyper'){q.value='狞猛';search()}
+};
+q.value=sessionStorage.term||'';draw();
+</script></html>

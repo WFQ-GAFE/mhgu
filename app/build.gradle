@@ -1,6 +1,7 @@
 apply plugin: 'com.android.application'
 
 android {
+    sourceSets.main.assets.srcDirs = ["$buildDir/guideAssets"]
     namespace 'cn.jestar.mhgu'
     compileSdkVersion rootProject.ext.targetSdk
     applicationVariants.all { variant ->
@@ -35,3 +36,12 @@ dependencies {
     androidTestImplementation testRunner
     androidTestImplementation espresso
 }
+
+tasks.register('prepareGuide', Exec) {
+    workingDir rootProject.projectDir
+    inputs.dir 'src/main/assets'
+    inputs.dir '../guide'
+    outputs.dir "$buildDir/guideAssets"
+    commandLine 'python', 'guide/build.py'
+}
+preBuild.dependsOn prepareGuide

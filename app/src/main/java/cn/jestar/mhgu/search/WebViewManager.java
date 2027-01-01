@@ -60,7 +60,7 @@ public class WebViewManager implements WebView.FindListener {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                view.loadUrl(url);
+                if (url.startsWith("file:///android_asset/mhxx/")) view.loadUrl(url);
                 return true;
             }
         });

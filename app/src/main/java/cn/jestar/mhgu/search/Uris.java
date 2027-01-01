@@ -8,5 +8,5 @@ public interface Uris {
     String BASE_PATH="file:///android_asset/mhxx/";
     String DATA_PATH=BASE_PATH+"data/";
     String IDA_PATH=BASE_PATH+"ida/";
-    String INDEX_PAGE=BASE_PATH+"index/index.html";
+    String INDEX_PAGE=BASE_PATH+"home.html";
 }

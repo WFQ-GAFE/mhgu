@@ -89,7 +89,7 @@ public class MainViewModel extends ViewModel {
     }
 
     public VersionLiveData getVersion() {
-        mVersionData.getVersion();
+        // Offline builds do not contact the legacy update service.
         return mVersionData;
     }
 

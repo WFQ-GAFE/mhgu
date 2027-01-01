@@ -4,7 +4,6 @@ import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import com.xsj.crasheye.Crasheye;
 
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -17,7 +16,6 @@ import cn.jestar.mhgu.version.VersionBean;
  */
 
 public class AppManager {
-    private static final String APP_KEY = "15dcbba0";
     private static Application APP;
     private static Executor sExecutor;
     private static VersionBean sVersion;
@@ -25,8 +23,6 @@ public class AppManager {
     public static void init(Application application) {
         APP = application;
         sExecutor = Executors.newSingleThreadExecutor();
-        Crasheye.setAppVersion(BuildConfig.VERSION_NAME);
-        Crasheye.init(application, APP_KEY);
     }
 
     public static Application getApp() {

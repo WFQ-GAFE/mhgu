@@ -55,7 +55,7 @@ public class SkillRepository {
 
     public SkillRepository() {
         mDao = MyDataBase.getInstance().getSkillDao();
-        mFile = new File(Environment.getExternalStorageDirectory(), Constans.FILE_DIR);
+        mFile = new File(cn.jestar.mhgu.AppManager.getApp().getFilesDir(), Constans.FILE_DIR);
         if (!mFile.exists()) {
             mFile.mkdirs();
         }

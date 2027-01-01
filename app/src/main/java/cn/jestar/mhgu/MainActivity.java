@@ -329,30 +329,9 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             mModel.onMenuSelect((String) item.getTitle());
             mDrawer.closeDrawers();
         } else if (R.id.item_set_equip == item.getItemId()) {
-            requestPermissions();
+            startActivity(new Intent(this, EquipSelectActivity.class));
         }
         return false;
     }
 
-    private void requestPermissions() {
-        int i = ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE);
-        if (i != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.READ_EXTERNAL_STORAGE,
-                            Manifest.permission.WRITE_EXTERNAL_STORAGE}, mRequestCode);
-        } else {
-            startActivity(new Intent(this, EquipSelectActivity.class));
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == mRequestCode) {
-            if (grantResults.length < 1 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
-                Toast.makeText(this, R.string.permission_alert, Toast.LENGTH_SHORT).show();
-            }
-            startActivity(new Intent(this, EquipSelectActivity.class));
-        }
-    }
 }

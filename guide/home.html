@@ -18,10 +18,12 @@ progress{width:100%;accent-color:#226b5b}footer{font-size:12px;padding:0 20px 24
 .source{padding:10px 0;border-top:1px dashed #d5d9ce}.source div{font-size:14px;color:#774212}
 textarea{width:100%;height:160px;border:1px solid #b5c8bf;padding:10px;font-size:16px}
 #certs{display:flex;flex-wrap:wrap;gap:6px}#certs button{flex:1;background:#e6f0e8;border-radius:6px}
+.switch{display:flex;margin-bottom:12px;border-radius:8px;background:#e1e7de;padding:4px}
+.switch button{flex:1;border-radius:6px;font-weight:bold}.switch [aria-pressed=true]{color:white;background:#20514d}
 </style>
 <header><small>MHGU　/　离线资料库</small><h1>猎人手册</h1>
 <input type="search" id="query" placeholder="搜素材、装备或任务，如狞猛证1" aria-label="搜索资料"></header>
-<nav><button>集会所</button><button>狞猛化</button><button>收藏</button><button>备份</button><a href="index/index.html">全目录</a></nav>
+<nav><button>任务</button><button>狞猛化</button><button>收藏</button><button>备份</button><a href="index/index.html">全目录</a></nav>
 <main></main><footer>集会所路线按 GU 整理。正文依据 MHXX 社区资料翻译，部分专名为暂译。日版联动任务请以 GU 游戏内列表为准。</footer>
 <script src="catalog.js"></script>
 <script>
@@ -34,10 +36,14 @@ const done=read('done'), stars=read('stars');
 const escapeText=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 let page=Number(sessionStorage.tab||0),limit=50;
 const pages=new Map(catalog.map(row=>[row[0],row]));
+const village=/*VILLAGE*/{};
 const certs=['229862','229863','229864','295195','295196','296063'];
 function normalize(value){
  return Array.from(value,c=>simplified[c]||c).join('').normalize('NFKC').toLowerCase()
   .replace(/[的之\s·・]/g,'').replace(/鱗/g,'鳞').replace(/天慧/g,'天彗').replace(/廻/g,'回')
+  .replace(/盾蟹/g,'大名蟹').replace(/镰蟹/g,'将军蟹').replace(/鬼鲛/g,'冰鲛鲨')
+  .replace(/古代林/g,'古代森林').replace(/遗群岭/g,'无人山岭').replace(/土沙龙/g,'土砂龙')
+  .replace(/白速龙/g,'冰猛龙').replace(/蓝速龙/g,'迅猛龙').replace(/黄速龙王/g,'痹猛龙王')
   .replace(/充能斧/g,'盾斧').replace(/斩击斧/g,'斩斧').replace(/单手剑/g,'片手剑')
   .replace(/柠檬化?/g,'狞猛化')
   .replace(/狞猛(?:化)?(?:狩猎)?证([1-6])?$/g,(_,n)=>'狞猛化狩猎证'+(['','i','ii','iii','iv','v','vi'][n||0]));
@@ -84,7 +90,7 @@ function matches(term){
  return hits.sort((a,b)=>a[0]-b[0]).map(pair=>catalog[pair[1]]);
 }
 function backup(){
- const ids=Object.values(route).flat().map(x=>x[0]);
+ const ids=Object.values(route).concat(Object.values(village)).flat().map(x=>x[0]);
  const data={version:1,done:ids.filter(id=>done[id]),stars:catalog.filter(x=>stars[x[0]]).map(x=>x[0])};
  main.innerHTML='<section><strong>进度与收藏备份</strong><p>长按下方文字复制，保存到手机备忘录。换机后粘贴备份并合并，不会删除现有记录。配装存档不包含在内。</p><textarea aria-label="备份内容"></textarea><button id="select">全选备份</button><button id="restore">合并导入</button><p id="notice" role="status"></p></section>';
  const area=main.querySelector('textarea'),notice=main.querySelector('#notice');
@@ -103,10 +109,10 @@ function backup(){
  };
 }
 function questRow([id,n]){
- const path='ida/'+id+'.html',urgent=n.startsWith('!');
- const [,rank,title]=pages.get(path)[1].match(/^((?:集|G)★\d+)\s*(.+)$/);
- const target=n.replace(/^!/,'');
- const goal=/^(捕获|击退|讨伐)/.test(target)?target:'狩猎'+target;
+ const path='ida/'+id+'.html',isVillage=typeof n==='boolean',urgent=isVillage?n:n.startsWith('!');
+ const [,rank,title]=pages.get(path)[1].match(/^((?:集|村|G)★\d+)\s*(.+)$/);
+ const target=isVillage?pages.get(path)[2]:n.replace(/^!/,'');
+ const goal=isVillage?target:/^(捕获|击退|讨伐)/.test(target)?target:'狩猎'+target;
  return '<div class="row"><input aria-label="完成'+escapeText(title)+'" type="checkbox" value="'+id+'" '+(done[id]?'checked':'')+'><a href="'+path+'">'+
   (urgent?'<b>紧急　</b>':'')+escapeText(title)+'<em>'+rank+'　'+escapeText(goal)+'</em></a></div>';
 }
@@ -121,7 +127,7 @@ function update(){
 }
 function draw(){
  const term=normalize(q.value);
- tabs.forEach((b,i)=>b.className=!term&&page===i?'active':'');
+ tabs.forEach((b,i)=>b.className=!term&&(page===i||(page===4&&i===0))?'active':'');
  if(term||page===2){
   const hits=term?matches(term):catalog.filter(([url])=>stars[url]);
   main.innerHTML='<section>'+hits.length+' 条'+(term?'结果':'收藏')+hits.slice(0,limit).map(item).join('')+(hits.length>limit?'<button id="more">再显示 50 条</button>':'')+'</section>';
@@ -129,8 +135,11 @@ function draw(){
   const badges=certs.map((id,i)=>'<button data-cert="'+id+'">'+['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'][i]+'</button>').join('');
   main.innerHTML='<section><strong>狞猛化狩猎之证</strong><p>选择编号，查看可获得该证的任务。</p><div id="certs">'+badges+'</div></section><section><strong>如何开放狞猛化？</strong><p>① 升至 HR6，完成两个不同的集会所 6 星关键任务。</p><p>② 完成两个不同的 6 星狞猛化任务，开放更多目标。部分任务还要求村民委托。</p><p>先刷鬼蛙。主任务报酬有狞猛化鬼蛙鳞、浸出物及狩猎之证Ⅰ。牙、爪按概率获得。</p></section><section>'+['229742','229740','227573','229856','229862','229869','229878'].map(id=>item(catalog.find(r=>r[0]==='ida/'+id+'.html'))).join('')+'<button id="hyper">查看全部狞猛素材与任务 →</button></section>';
  }else{
-  main.innerHTML='<section><strong id="total"></strong><progress max="1"></progress><p>点任务名查看详情。紧急任务列在解锁它的阶段，副标题标明实际星级。联机时请自己发布紧急任务。5 星和 7 星各有两场紧急。捕获任务记得带陷阱和麻醉球。</p></section>'+
-  Object.keys(route).map(k=>'<details><summary>'+(/G/.test(k)?k:'集会所 ★'+k)+'　<span></span></summary>'+route[k].map(questRow).join('')+'</details>').join('');
+  const villageOpen=page===4;
+  const list=villageOpen?village:route;
+  const selector='<div class="switch"><button id="hub" aria-pressed="'+!villageOpen+'">集会所</button><button id="village" aria-pressed="'+villageOpen+'">村任务</button></div>';
+  main.innerHTML=selector+'<section><strong id="total"></strong><progress max="1"></progress><p>'+(villageOpen?'含三村前置委托和后续紧急任务。委托按顺序完成，每次回村与委托人对话。部分后续任务另有 HR 要求。':'点任务名查看详情。紧急任务列在解锁它的阶段，副标题标明实际星级。联机时请自己发布紧急任务。5 星和 7 星各有两场紧急。捕获任务记得带陷阱和麻醉球。')+'</p></section>'+
+  Object.keys(list).map(k=>'<details><summary>'+(villageOpen||/G/.test(k)?k:'集会所 ★'+k)+'　<span></span></summary>'+list[k].map(questRow).join('')+'</details>').join('');
   update();
   const first=main.querySelector('input:not(:checked)');
   if(first)first.closest('details').open=true;
@@ -143,6 +152,7 @@ main.onchange=e=>{if(e.target.type!=='checkbox')return;done[e.target.value]=e.ta
 main.onclick=e=>{
  const b=e.target,k=b.dataset.star;
  if(k){stars[k]=!stars[k];save('stars',stars);if(page===2&&!q.value)draw();else b.textContent=stars[k]?'★':'☆'}
+ if(b.id==='hub'||b.id==='village'){page=b.id==='hub'?0:4;sessionStorage.tab=page;q.value='';search();return}
  if(b.dataset.cert){
   q.value=pages.get('ida/'+b.dataset.cert+'.html')[1];search();
   const list=main.querySelector('.drops');if(list)list.open=true;

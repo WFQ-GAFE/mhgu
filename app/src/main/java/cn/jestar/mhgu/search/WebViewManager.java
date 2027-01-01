@@ -131,6 +131,7 @@ public class WebViewManager implements WebView.FindListener {
      */
     public void search(String text) {
         mView.clearMatches();
+        if (text == null || text.isEmpty()) return;
         mView.findAllAsync(text);
     }
 

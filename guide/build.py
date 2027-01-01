@@ -12,7 +12,8 @@ table = Path(opencc.__file__).parent / 'dictionary/TSCharacters.txt'
 chars = {ord(k):v.split()[0] for k,v in (row.split('\t') for row in table.read_text('utf8').splitlines() if '\t' in row)}
 chars.update(str.maketrans('亜竜撃鉄剣弾装強黒発図闘変転気実対単広戦応楽帰険覚獣栄弓鱗','亚龙击铁剑弹装强黑发图斗变转气实对单广战应乐归险觉兽荣弓鳞'))
 terms = {'天慧龙':'天彗龙','天廻龙':'天回龙','ネコ':'猫','オトモ':'随从','スロット':'插槽','シリーズ':'系列','レベル':'等级','アイテム':'道具','ダメージ':'伤害','モンスター':'怪物','エリア':'区域','クエスト':'任务','メイン':'主要','サブ':'副','ランク':'等级','クリア':'完成','ハンター':'猎人','スキル':'技能','ポイント':'点数','マップ':'地图','の':'的','を2つ以上完成之后':'完成至少两个','2つ以上完成之后':'完成至少两个','狞猛与化した鬼蛙':'狞猛化鬼蛙','女王、降临す':'女王降临','転んで跳ねて七転八倒':'连滚带跳','转んで跳ねて七转八倒':'连滚带跳','暑い热い沙漠':'酷热沙漠','磷粉':'鳞粉','乗り':'骑乘','之后开放':'后开放'}
-words = re.compile('|'.join(map(re.escape,terms)))
+terms.update(json.loads((here/'zh.json').read_text('utf8')))
+words = re.compile('|'.join(map(re.escape,sorted(terms,key=len,reverse=True))))
 def zh(s):
     return words.sub(lambda m:terms[m[0]],s.translate(chars))
 def plain(s):
@@ -38,7 +39,7 @@ for f in sorted((source/'mhxx').rglob('*.html')):
             s=s.replace(tag,value)
             cells+=1
     s=re.sub(r'<script(?! src="../assets/)\b.*?</script>', '',s,flags=re.S|re.I)
-    s=zh(s)
+    s=zh(s).replace('lang="ja"', 'lang="zh-CN"')
     title=re.search('<title>(.*?)</title>',s,re.S|re.I)
     if title:
         label=plain(title[1]).split('|')[0].strip()

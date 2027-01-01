@@ -20,3 +20,14 @@ jobs:
         with:
           name: MHGU-ZH
           path: app/build/outputs/apk/debug/*.apk
+      - name: Check guide interactions
+        run: |
+          npm install --no-save jsdom@26.1.0
+          node guide/check.cjs
+      - name: Enable emulator acceleration
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: bash guide/smoke.sh

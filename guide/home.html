@@ -22,7 +22,7 @@ textarea{width:100%;height:160px;border:1px solid #b5c8bf;padding:10px;font-size
 <header><small>MHGU　/　离线资料库</small><h1>猎人手册</h1>
 <input type="search" id="query" placeholder="搜素材、装备或任务，如狞猛证1" aria-label="搜索资料"></header>
 <nav><button>集会所</button><button>狞猛化</button><button>收藏</button><button>备份</button><a href="index/index.html">全目录</a></nav>
-<main></main><footer>集会所路线按 GU 整理。详情沿用 MHXX 社区资料，部分译名、联动任务与 GU 有差异。</footer>
+<main></main><footer>集会所路线按 GU 整理。正文依据 MHXX 社区资料翻译，部分专名为暂译。日版联动任务请以 GU 游戏内列表为准。</footer>
 <script src="catalog.js"></script>
 <script>
 const main=document.querySelector('main'), q=document.querySelector('#query'), tabs=document.querySelectorAll('nav button');
@@ -38,6 +38,8 @@ const certs=['229862','229863','229864','295195','295196','296063'];
 function normalize(value){
  return Array.from(value,c=>simplified[c]||c).join('').normalize('NFKC').toLowerCase()
   .replace(/[的之\s·・]/g,'').replace(/鱗/g,'鳞').replace(/天慧/g,'天彗').replace(/廻/g,'回')
+  .replace(/充能斧/g,'盾斧').replace(/斩击斧/g,'斩斧').replace(/单手剑/g,'片手剑')
+  .replace(/柠檬化?/g,'狞猛化')
   .replace(/狞猛(?:化)?(?:狩猎)?证([1-6])?$/g,(_,n)=>'狞猛化狩猎证'+(['','i','ii','iii','iv','v','vi'][n||0]));
 }
 const index=catalog.map(([url,n,g])=>[normalize(n),normalize(g),normalize(aliases[url]||'')]);

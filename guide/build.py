@@ -1,6 +1,7 @@
 """Build offline search and render legacy dynamic reward cells without networking."""
 from pathlib import Path
-import csv, html, json, re, shutil, unicodedata
+import html, json, re, shutil, sqlite3
+from body import translate_page, normalize
 import opencc
 
 here = Path(__file__).resolve().parent
@@ -47,11 +48,13 @@ for f in sorted((source/'mhxx').rglob('*.html')):
     s=localize(zh(s)).replace('lang="ja"', 'lang="zh-CN"')
     # The original archive omitted this detail page. The area's reward row survives.
     s=s.replace('../ida/265231.html', '../data/2821.html#id265231')
+    heading = re.search('<title>(.*?)</title>',s,re.S|re.I)
+    s=translate_page(s,plain(heading[1]).split('|')[0].strip() if heading else '猎人手册',rel)
     index_rewards(rel.as_posix(),s,rewards)
     title=re.search('<title>(.*?)</title>',s,re.S|re.I)
     if title:
         label=plain(title[1]).split('|')[0].strip()
-        if rel.as_posix() in NAMES and label != NAMES[rel.as_posix()]:
+        if rel.as_posix() in NAMES and label != normalize(NAMES[rel.as_posix()]):
             raise ValueError((rel,label,NAMES[rel.as_posix()]))
         goal=re.search(r'主任务 (.*?) (?:副任务|怪物 )',plain(s)) if '主任务' in s else None
         info=keys.get(f.stem,goal[1][:70] if goal else '')
@@ -90,3 +93,13 @@ chars={k:chr(v) if isinstance(v,int) else v for k,v in chars.items()}
 mapping={chr(k):v for k,v in chars.items() if v in alphabet and chr(k)!=v}
 with (root/'catalog.js').open('a',encoding='utf8') as f:
     f.write('\nconst simplified='+json.dumps(mapping,ensure_ascii=False)+';')
+
+# Keep Room schema, primary keys and skill relations unchanged.
+with sqlite3.connect(dest/'mhgu.db') as db:
+    for table in ('Equip','SingleSkillEquip'):
+        db.execute(f"UPDATE {table} SET name=? WHERE name=?",('女仆Ｘ裙','女仆Ｘス裙'))
+    assert db.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
+    for table, in db.execute("SELECT name FROM sqlite_master WHERE type='table'"):
+        for row in db.execute(f'SELECT * FROM "{table}"'):
+            assert not any(isinstance(v,str) and KANA.search(v) for v in row),table
+db.close()

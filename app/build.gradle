@@ -2,7 +2,7 @@ apply plugin: 'com.android.application'
 
 android {
     namespace 'cn.jestar.mhgu'
-    compileSdkVersion targetSdk
+    compileSdkVersion rootProject.ext.targetSdk
     applicationVariants.all { variant ->
         if (variant.buildType.name.contentEquals('release')) {
             variant.outputs.all { output ->
@@ -14,8 +14,8 @@ android {
 
     defaultConfig {
         applicationId "cn.jestar.mhgu.zh"
-        minSdkVersion minSdk
-        targetSdkVersion targetSdk
+        minSdkVersion rootProject.ext.minSdk
+        targetSdkVersion rootProject.ext.targetSdk
         versionCode vCode
         versionName vName
         testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"

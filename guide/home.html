@@ -20,10 +20,17 @@ textarea{width:100%;height:160px;border:1px solid #b5c8bf;padding:10px;font-size
 #certs{display:flex;flex-wrap:wrap;gap:6px}#certs button{flex:1;background:#e6f0e8;border-radius:6px}
 .switch{display:flex;margin-bottom:12px;border-radius:8px;background:#e1e7de;padding:4px}
 .switch button{flex:1;border-radius:6px;font-weight:bold}.switch [aria-pressed=true]{color:white;background:#20514d}
+.sections{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}.sections button{font-size:14px;padding:9px;background:#dce8e3;border-radius:8px}
+.sections .active{background:#20514d;color:white}.marks,.counts{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:6px;min-height:42px;font-size:14px}.mark input{width:21px;height:21px;accent-color:#206656}
+.record{background:white;padding:6px 12px 14px;border-bottom:1px solid #e6e8df}.record em{padding-left:34px}
+.level{font-size:14px;overflow-wrap:anywhere;border-top:1px solid #eee;padding:7px 0}
+#weapons{width:100%;font-size:16px;padding:9px;background:white;color:#16453f;border:1px solid #b8ccc6;border-radius:7px}
+nav>*{padding:11px 4px;font-size:13px}nav button:nth-child(5){order:-1}
 </style>
 <header><small>MHGU　/　离线资料库</small><h1>猎人手册</h1>
 <input type="search" id="query" placeholder="搜素材、装备或任务，如狞猛证1" aria-label="搜索资料"></header>
-<nav><button>任务</button><button>狞猛化</button><button>收藏</button><button>备份</button><a href="index/index.html">全目录</a></nav>
+<nav><button>任务</button><button>狞猛化</button><button>收藏</button><button>备份</button><button>图鉴</button><a href="index/index.html">全目录</a></nav>
 <main></main><footer>集会所路线按 GU 整理。正文依据 MHXX 社区资料翻译，部分专名为暂译。日版联动任务请以 GU 游戏内列表为准。</footer>
 <script src="catalog.js"></script>
 <script>
@@ -48,12 +55,14 @@ function normalize(value){
   .replace(/柠檬化?/g,'狞猛化')
   .replace(/狞猛(?:化)?(?:狩猎)?证([1-6])?$/g,(_,n)=>'狞猛化狩猎证'+(['','i','ii','iii','iv','v','vi'][n||0]));
 }
+/*FIELD_SCRIPT*/
 const index=catalog.map(([url,n,g])=>[normalize(n),normalize(g),normalize(aliases[url]||'')]);
 function sources(url){
  const groups=new Map();
  const material=escapeText(pages.get(url)[1]);
  const unit=material.includes('狩猎之证')?'张':'个';
  for(const [path,kind,count,rate,condition,slot] of rewards[url]||[]){
+  if(excluded.has(path))continue;
   if(!groups.has(path))groups.set(path,{drops:new Map(),condition});
   const label=kind+'任务报酬'+(slot?' · 第 '+slot+' 栏':'');
   const lines=groups.get(path).drops;
@@ -76,7 +85,8 @@ function sources(url){
 function item([url,name,info]){
  const labels=[];
  if(aliases[url])labels.push('社区暂译');
- if(name.startsWith('配信'))labels.push('日版配信，GU 收录待核对');
+ if(excluded.has(url))labels.push('仅限 MHXX · GU 未收录');
+ else if(name.startsWith('配信'))labels.push('日版配信，GU 收录待核对');
  return '<div class="row"><a href="'+url+'">'+escapeText(name)+'<em>'+escapeText(info)+'</em><em>'+labels.join(' · ')+'</em></a><button aria-label="收藏或取消收藏" data-star="'+url+'">'+(stars[url]?'★':'☆')+'</button></div>'+sources(url);
 }
 function matches(term){
@@ -91,20 +101,22 @@ function matches(term){
 }
 function backup(){
  const ids=Object.values(route).concat(Object.values(village)).flat().map(x=>x[0]);
- const data={version:1,done:ids.filter(id=>done[id]),stars:catalog.filter(x=>stars[x[0]]).map(x=>x[0])};
- main.innerHTML='<section><strong>进度与收藏备份</strong><p>长按下方文字复制，保存到手机备忘录。换机后粘贴备份并合并，不会删除现有记录。配装存档不包含在内。</p><textarea aria-label="备份内容"></textarea><button id="select">全选备份</button><button id="restore">合并导入</button><p id="notice" role="status"></p></section>';
+ const data={version:1,logbook:Array.from(logIDs).filter(id=>logbook[id]),done:ids.filter(id=>done[id]),stars:catalog.filter(x=>stars[x[0]]).map(x=>x[0])};
+ main.innerHTML='<section><strong>进度、收藏与图鉴备份</strong><p>长按下方文字复制，保存到手机备忘录。换机后粘贴备份并合并，不会删除现有记录。配装存档不包含在内。</p><textarea aria-label="备份内容"></textarea><button id="select">全选备份</button><button id="restore">合并导入</button><p id="notice" role="status"></p></section>';
  const area=main.querySelector('textarea'),notice=main.querySelector('#notice');
  area.value=JSON.stringify(data);
  main.querySelector('#select').onclick=()=>{area.focus();area.select()};
  main.querySelector('#restore').onclick=()=>{
   try{
    const value=JSON.parse(area.value);
-   if(value.version!==1||!Array.isArray(value.done)||!Array.isArray(value.stars)||
+   if(value.logbook===undefined)value.logbook=[];
+   if(!Array.isArray(value.logbook)||!value.logbook.every(id=>logIDs.has(id))||value.version!==1||!Array.isArray(value.done)||!Array.isArray(value.stars)||
      !value.done.every(x=>ids.includes(x))||!value.stars.every(x=>pages.has(x)))throw Error();
+   value.logbook.forEach(id=>logbook[id]=true);save("logbook",logbook);
    value.done.forEach(id=>done[id]=true);
    value.stars.forEach(id=>stars[id]=true);
    save('done',done);save('stars',stars);
-   notice.textContent='已合并 '+value.done.length+' 条进度和 '+value.stars.length+' 条收藏。';
+   notice.textContent='已合并 '+value.done.length+' 条进度和 '+value.stars.length+' 条收藏，另有 '+value.logbook.length+' 项图鉴记录。';
   }catch(e){notice.textContent='导入失败，请检查备份内容和本地存储空间。'}
  };
 }
@@ -128,6 +140,8 @@ function update(){
 function draw(){
  const term=normalize(q.value);
  tabs.forEach((b,i)=>b.className=!term&&(page===i||(page===4&&i===0))?'active':'');
+ q.placeholder=page===5?'在本栏搜索怪物、招式或收集条件…':'搜素材、装备或任务，如狞猛证1';
+ if(page===5){tabs[4].className='active';showField();return}
  if(term||page===2){
   const hits=term?matches(term):catalog.filter(([url])=>stars[url]);
   main.innerHTML='<section>'+hits.length+' 条'+(term?'结果':'收藏')+hits.slice(0,limit).map(item).join('')+(hits.length>limit?'<button id="more">再显示 50 条</button>':'')+'</section>';
@@ -146,11 +160,16 @@ function draw(){
  }
 }
 function search(){limit=50;sessionStorage.term=q.value;draw()}
-tabs.forEach((b,i)=>b.onclick=()=>{page=i;sessionStorage.tab=i;q.value='';search()});
+tabs.forEach((b,i)=>b.onclick=()=>{page=i===4?5:i;sessionStorage.tab=page;q.value='';search()});
 q.oninput=search;
-main.onchange=e=>{if(e.target.type!=='checkbox')return;done[e.target.value]=e.target.checked;save('done',done);update()};
+main.onchange=e=>{
+ if(e.target.id==='weapons'){weapon=Number(e.target.value);sessionStorage.weapon=weapon;q.value='';search();return}
+ if(e.target.dataset.log){logbook[e.target.dataset.log]=e.target.checked;save('logbook',logbook);draw();return}
+ if(e.target.type!=='checkbox')return;done[e.target.value]=e.target.checked;save('done',done);update()};
 main.onclick=e=>{
  const b=e.target,k=b.dataset.star;
+ if(b.dataset.group!==undefined){group=Number(b.dataset.group);sessionStorage.section=group;onlyLeft=false;q.value='';search();return}
+ if(b.id==='left'){onlyLeft=!onlyLeft;limit=50;draw();return}
  if(k){stars[k]=!stars[k];save('stars',stars);if(page===2&&!q.value)draw();else b.textContent=stars[k]?'★':'☆'}
  if(b.id==='hub'||b.id==='village'){page=b.id==='hub'?0:4;sessionStorage.tab=page;q.value='';search();return}
  if(b.dataset.cert){

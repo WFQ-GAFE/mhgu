@@ -150,6 +150,11 @@ assert len(catalog)>8000 and cells>1000
 for group in route.values():
     for pair in group:pair[1]=target_name(pair[1])
 home=(here/'home.html').read_text('utf8').replace('/*VILLAGE*/{}',json.dumps(village,ensure_ascii=False))
+from reference import pages
+field=pages(root,catalog)
+script=(here/'field.js').read_text('utf8').replace('/*FIELD_DATA*/{}',json.dumps(field,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c'))
+home=home.replace('/*FIELD_SCRIPT*/',script)
+assert not KANA.search(home)
 (root/'home.html').write_text(home,encoding='utf8')
 (root/'catalog.js').write_text('const catalog='+json.dumps(catalog,ensure_ascii=False)+';\nconst route='+json.dumps(route,ensure_ascii=False)+';','utf8')
 print(len(catalog),'indexed;',cells,'reward cells restored')

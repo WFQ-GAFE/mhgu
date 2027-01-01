@@ -33,6 +33,8 @@ assert len(keys)==73 and len(route)==11
 if dest.exists():
     shutil.rmtree(dest)
 shutil.copytree(source,dest,ignore=shutil.ignore_patterns('*.html'))
+import posixpath
+targets=set()
 catalog=[]
 cells=0
 for f in sorted((source/'mhxx').rglob('*.html')):
@@ -45,6 +47,8 @@ for f in sorted((source/'mhxx').rglob('*.html')):
             cells+=1
     s=re.sub(r'<script(?! src="../assets/)\b.*?</script>', '',s,flags=re.S|re.I)
     s=zh(s).replace('lang="ja"', 'lang="zh-CN"')
+    # The original archive omitted this detail page. The area's reward row survives.
+    s=s.replace('../ida/265231.html', '../data/2821.html#id265231')
     title=re.search('<title>(.*?)</title>',s,re.S|re.I)
     if title:
         label=plain(title[1]).split('|')[0].strip()
@@ -54,9 +58,14 @@ for f in sorted((source/'mhxx').rglob('*.html')):
             assert goal,rel
         if label:
             catalog.append([rel.as_posix(),label,info])
+    for link in re.findall(r'href="([^"]+?\.html)(?:#[^"]*)?"',s):
+        if ':' not in link:
+            targets.add(posixpath.normpath(posixpath.join(rel.parent.as_posix(),link)))
     (root/rel).write_text(s,'utf8')
 for i in [*keys,'229742','229740','227573','229856','229862','229869','229878']:
     assert (root/'ida'/f'{i}.html').exists()
+missing=[u for u in targets if not (root/u).is_file()]
+assert not missing,missing
 assert len(catalog)>8000 and cells>1000
 shutil.copy(here/'home.html',root/'home.html')
 (root/'catalog.js').write_text('const catalog='+json.dumps(catalog,ensure_ascii=False)+';\nconst route='+json.dumps(route,ensure_ascii=False)+';','utf8')

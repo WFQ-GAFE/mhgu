@@ -6,6 +6,9 @@ const doc=dom.window.document, all=s=>doc.querySelectorAll(s), one=s=>doc.queryS
 assert.equal(all('details').length,11)
 assert.equal(all('details input').length,73)
 assert.equal(all('details b').length,13)
+assert.match(one('a[href="ida/219144.html"]').textContent,/在古代森林遭窃！集★1\s+狩猎毒怪鸟/)
+assert.match(one('a[href="ida/220000.html"]').textContent,/捕获研究样本的作战集★2\s+捕获迅龙/)
+assert.match(one('a[href="ida/219996.html"]').textContent,/紧急.*雪山的主人.*集★2/)
 one('details input').click()
 assert.equal(one('progress').value,1/73)
 all('nav button')[1].click()
@@ -22,10 +25,12 @@ assert.ok(one('details input').checked)
 const find=text=>{q.value=text;q.oninput()}
 find('獰猛化鬼蛙鱗')
 assert.ok(one('main a').href.endsWith('227573.html'))
-assert.match(one('.drops').textContent,/主任务 ×1　100%/)
+assert.match(one('.drops').textContent,/主任务报酬 · 第 1 栏100% 获得 1 个/)
 assert.match(one('.drops').textContent,/完成至少两个集会所★6关键任务/)
 find('狞猛证1')
 assert.ok(one('main a').href.endsWith('229862.html'))
+const poison=one('.source a[href="ida/229740.html"]').parentElement
+assert.match(poison.textContent,/狞猛化狩猎之证Ⅰ主任务报酬 · 第 3 栏75% 获得 1 张，25% 获得 2 张/)
 find('ソフォス剑')
 assert.match(one('main a').textContent,/索菲斯剑/)
 for(let i=0;i<6;i++){

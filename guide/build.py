@@ -29,6 +29,14 @@ for line in (here/'route.txt').read_text('utf8').splitlines():
     route[rank]=[q.split(' ',1) for q in quests]
 keys={i:t.lstrip('!') for group in route.values() for i,t in group}
 assert len(keys)==73 and len(route)==11
+quest_names=json.loads((here/'quests.json').read_text('utf8'))
+assert set(quest_names)==set(keys)
+quest_link=re.compile(r'(<a [^>]*href="../ida/(\d+)\.html"[^>]*>)([^<]+)(</a>)')
+def name_link(m):
+    name=quest_names.get(m[2])
+    if not name:return m[0]
+    rank=re.match(r'(?:集|G)★\d+',m[3])
+    return m[1]+(rank[0]+' ' if rank else '')+name+m[4]
 if dest.exists():
     shutil.rmtree(dest)
 shutil.copytree(source,dest,ignore=shutil.ignore_patterns('*.html'))
@@ -50,6 +58,12 @@ for f in sorted((source/'mhxx').rglob('*.html')):
     s=s.replace('../ida/265231.html', '../data/2821.html#id265231')
     heading = re.search('<title>(.*?)</title>',s,re.S|re.I)
     s=translate_page(s,plain(heading[1]).split('|')[0].strip() if heading else '猎人手册',rel)
+    if f.stem in quest_names and rel.parent.name=='ida':
+        old=plain(re.search('<title>(.*?)</title>',s,re.S|re.I)[1]).split('|')[0].strip()
+        rank=re.match(r'(?:集|G)★\d+',old)[0]
+        ALIASES[rel.as_posix()]=old
+        s=s.replace(old,rank+' '+quest_names[f.stem])
+    s=quest_link.sub(name_link,s)
     index_rewards(rel.as_posix(),s,rewards)
     title=re.search('<title>(.*?)</title>',s,re.S|re.I)
     if title:

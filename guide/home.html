@@ -45,9 +45,14 @@ function normalize(value){
 const index=catalog.map(([url,n,g])=>[normalize(n),normalize(g),normalize(aliases[url]||'')]);
 function sources(url){
  const groups=new Map();
- for(const [path,kind,count,rate,condition] of rewards[url]||[]){
-  if(!groups.has(path))groups.set(path,{drops:[],condition});
-  groups.get(path).drops.push(kind+'任务 ×'+count+'　'+rate+'%');
+ const material=escapeText(pages.get(url)[1]);
+ const unit=material.includes('狩猎之证')?'张':'个';
+ for(const [path,kind,count,rate,condition,slot] of rewards[url]||[]){
+  if(!groups.has(path))groups.set(path,{drops:new Map(),condition});
+  const label=kind+'任务报酬'+(slot?' · 第 '+slot+' 栏':'');
+  const lines=groups.get(path).drops;
+  if(!lines.has(label))lines.set(label,[]);
+  lines.get(label).push(rate+'% 获得 '+count+' '+unit);
  }
  if(!groups.size)return '';
  const lines=Array.from(groups,([path,{drops,condition}])=>{
@@ -56,10 +61,11 @@ function sources(url){
   return '<div class="source"><a href="'+path+'">'+escapeText(n)+'</a>'+
    (event?'<em>日版配信，GU 收录情况待核对</em>':'')+
    (g?'<em>'+escapeText(g)+'</em>':'')+
-   (condition?'<p>前置 · '+escapeText(condition)+'</p>':'')+
-   '<div>'+drops.join('<br>')+'</div></div>';
+   (condition?'<p>解锁条件　'+escapeText(condition)+'</p>':'')+
+   '<strong>'+material+'</strong>'+Array.from(drops,([label,values])=>
+     '<em>'+label+'</em><div>'+values.join('，')+'</div>').join('')+'</div>';
  });
- return '<details class="drops"><summary>任务来源 · '+groups.size+' 个</summary><p>各报酬栏独立列出，概率不可相加。此处仅列有明确概率的任务报酬。</p>'+lines.join('')+'</details>';
+ return '<details class="drops"><summary>任务来源 · '+groups.size+' 个</summary><p>下方显示所选素材在各报酬栏的数量和概率。不同栏的概率不能相加。</p>'+lines.join('')+'</details>';
 }
 function item([url,name,info]){
  const labels=[];
@@ -96,6 +102,14 @@ function backup(){
   }catch(e){notice.textContent='导入失败，请检查备份内容和本地存储空间。'}
  };
 }
+function questRow([id,n]){
+ const path='ida/'+id+'.html',urgent=n.startsWith('!');
+ const [,rank,title]=pages.get(path)[1].match(/^((?:集|G)★\d+)\s*(.+)$/);
+ const target=n.replace(/^!/,'');
+ const goal=/^(捕获|击退|讨伐)/.test(target)?target:'狩猎'+target;
+ return '<div class="row"><input aria-label="完成'+escapeText(title)+'" type="checkbox" value="'+id+'" '+(done[id]?'checked':'')+'><a href="'+path+'">'+
+  (urgent?'<b>紧急　</b>':'')+escapeText(title)+'<em>'+rank+'　'+escapeText(goal)+'</em></a></div>';
+}
 function update(){
  let total=0,count=0;
  document.querySelectorAll('details').forEach(d=>{
@@ -115,8 +129,8 @@ function draw(){
   const badges=certs.map((id,i)=>'<button data-cert="'+id+'">'+['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'][i]+'</button>').join('');
   main.innerHTML='<section><strong>狞猛化狩猎之证</strong><p>选择编号，查看可获得该证的任务。</p><div id="certs">'+badges+'</div></section><section><strong>如何开放狞猛化？</strong><p>① 升至 HR6，完成两个不同的集会所 6 星关键任务。</p><p>② 完成两个不同的 6 星狞猛化任务，开放更多目标。部分任务还要求村民委托。</p><p>先刷鬼蛙。主任务报酬有狞猛化鬼蛙鳞、浸出物及狩猎之证Ⅰ。牙、爪按概率获得。</p></section><section>'+['229742','229740','227573','229856','229862','229869','229878'].map(id=>item(catalog.find(r=>r[0]==='ida/'+id+'.html'))).join('')+'<button id="hyper">查看全部狞猛素材与任务 →</button></section>';
  }else{
-  main.innerHTML='<section><strong id="total"></strong><progress max="1"></progress><p>同级关键任务可任选顺序。联机时请自己发布紧急任务。5 星和 7 星各有两场紧急。捕获任务记得带陷阱和麻醉球。</p></section>'+
-  Object.keys(route).map(k=>'<details><summary>'+(/G/.test(k)?k:'集会所 ★'+k)+'　<span></span></summary>'+route[k].map(([id,n])=>'<div class="row"><input aria-label="完成'+n+'" type="checkbox" value="'+id+'" '+(done[id]?'checked':'')+'><a href="ida/'+id+'.html">'+n.replace('!','<b>紧急　</b>')+'</a></div>').join('')+'</details>').join('');
+  main.innerHTML='<section><strong id="total"></strong><progress max="1"></progress><p>点任务名查看详情。紧急任务列在解锁它的阶段，副标题标明实际星级。联机时请自己发布紧急任务。5 星和 7 星各有两场紧急。捕获任务记得带陷阱和麻醉球。</p></section>'+
+  Object.keys(route).map(k=>'<details><summary>'+(/G/.test(k)?k:'集会所 ★'+k)+'　<span></span></summary>'+route[k].map(questRow).join('')+'</details>').join('');
   update();
   const first=main.querySelector('input:not(:checked)');
   if(first)first.closest('details').open=true;

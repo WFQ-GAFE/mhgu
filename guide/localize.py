@@ -45,12 +45,14 @@ def index_rewards(page, markup, index):
     sections = re.split(r'(主任务报酬|副任务报酬)</span>',markup)
     for kind,block in zip(sections[1::2],sections[2::2]):
         block = block.split('</td>',1)[0]
+        group=re.search(r'\[(\d+)段目\]',block)
+        slot=int(group[1]) if group else None
         for line in re.split(r'<br\s*/?>',block):
             item = re.search(r'href="../(ida/\d+\.html)">([^<]+)</a>',line)
             chance = re.search(r'(\d{1,3})\s*%',text(line))
             if not item or not chance:
                 continue
             qty = re.search(r'[x×]\s*(\d+)',item[2])
-            entry = [page,kind[0],int(qty[1]) if qty else 1,int(chance[1]),unlock]
+            entry = [page,kind[0],int(qty[1]) if qty else 1,int(chance[1]),unlock,slot]
             if entry not in index[item[1]]:
                 index[item[1]].append(entry)

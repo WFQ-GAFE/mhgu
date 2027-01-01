@@ -1,4 +1,4 @@
-# MHGU 中文攻略 · Android 3.3.0
+# MHGU 中文攻略 · Android 3.4.0
 
 这是以 [jestar719/mhgu](https://github.com/jestar719/mhgu) 为基础的社区维护版，面向 Switch《怪物猎人 Generations Ultimate》玩家。原版说明保存在 [上游说明](UPSTREAM.md)。
 
@@ -7,6 +7,10 @@
 **[从 GitHub Releases 下载最新正式版 APK](https://github.com/WFQ-GAFE/mhgu/releases/latest)**
 
 请点击 Assets 下的 APK 文件，无需下载源代码。正式版包名为 `cn.jestar.mhgu.zh.guide`，与旧测试版和上游版本可并存。使用较新的 Android System WebView。3.1 可通过「备份」复制进度和收藏，在正式版合并导入。3.0 无备份功能，配装不会迁移。验证数据已保存后再考虑删除旧版。
+
+### 3.4 图鉴与收集
+
+任务详情增加出场数据，怪物页增加肉质高亮和任务对照。进入「图鉴」可以筛选金冠、查看武器和狩技、按获取条件搜索勋章和称号、核对日版限定任务。图鉴勾选记录包含在备份中，仍可导入旧版数据。参见[资料来源与匹配规则](guide/SOURCES.md)。
 
 ### 3.3 中文名称和村任务
 

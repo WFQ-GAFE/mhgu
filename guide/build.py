@@ -13,11 +13,9 @@ chars = {ord(k):v.split()[0] for k,v in (row.split('\t') for row in table.read_t
 chars.update(str.maketrans('亜竜撃鉄剣弾装強黒発図闘変転気実対単広戦応楽帰険覚獣栄弓鱗','亚龙击铁剑弹装强黑发图斗变转气实对单广战应乐归险觉兽荣弓鳞'))
 terms = {'天慧龙':'天彗龙','天廻龙':'天回龙','ネコ':'猫','オトモ':'随从','スロット':'插槽','シリーズ':'系列','レベル':'等级','アイテム':'道具','ダメージ':'伤害','モンスター':'怪物','エリア':'区域','クエスト':'任务','メイン':'主要','サブ':'副','ランク':'等级','クリア':'完成','ハンター':'猎人','スキル':'技能','ポイント':'点数','マップ':'地图','の':'的','を2つ以上完成之后':'完成至少两个','2つ以上完成之后':'完成至少两个','狞猛与化した鬼蛙':'狞猛化鬼蛙','女王、降临す':'女王降临','転んで跳ねて七転八倒':'连滚带跳','转んで跳ねて七转八倒':'连滚带跳','暑い热い沙漠':'酷热沙漠','磷粉':'鳞粉','乗り':'骑乘','之后开放':'后开放'}
 terms.update(json.loads((here/'zh.json').read_text('utf8')))
-with (here/'review.csv').open(encoding='utf-8-sig',newline='') as f:
-    for row in csv.DictReader(f):
-        translated=row['GU 中文名'].strip()
-        if translated:
-            terms[row['现有名称']]=html.escape(translated)
+from collections import defaultdict
+from localize import ALIASES, NAMES, KANA, localize, index_rewards
+rewards=defaultdict(list)
 words = re.compile('|'.join(map(re.escape,sorted(terms,key=len,reverse=True))))
 def zh(s):
     return words.sub(lambda m:terms[m[0]],s.translate(chars))
@@ -46,12 +44,15 @@ for f in sorted((source/'mhxx').rglob('*.html')):
             s=s.replace(tag,value)
             cells+=1
     s=re.sub(r'<script(?! src="../assets/)\b.*?</script>', '',s,flags=re.S|re.I)
-    s=zh(s).replace('lang="ja"', 'lang="zh-CN"')
+    s=localize(zh(s)).replace('lang="ja"', 'lang="zh-CN"')
     # The original archive omitted this detail page. The area's reward row survives.
     s=s.replace('../ida/265231.html', '../data/2821.html#id265231')
+    index_rewards(rel.as_posix(),s,rewards)
     title=re.search('<title>(.*?)</title>',s,re.S|re.I)
     if title:
         label=plain(title[1]).split('|')[0].strip()
+        if rel.as_posix() in NAMES and label != NAMES[rel.as_posix()]:
+            raise ValueError((rel,label,NAMES[rel.as_posix()]))
         goal=re.search(r'主任务 (.*?) (?:副任务|怪物 )',plain(s)) if '主任务' in s else None
         info=keys.get(f.stem,goal[1][:70] if goal else '')
         if f.stem in keys:
@@ -70,3 +71,22 @@ assert len(catalog)>8000 and cells>1000
 shutil.copy(here/'home.html',root/'home.html')
 (root/'catalog.js').write_text('const catalog='+json.dumps(catalog,ensure_ascii=False)+';\nconst route='+json.dumps(route,ensure_ascii=False)+';','utf8')
 print(len(catalog),'indexed;',cells,'reward cells restored')
+
+known={url for url,name,_ in catalog}
+assert set(NAMES)<=known
+rewards={item:[r for r in entries if r[0] in known] for item,entries in rewards.items() if item in known}
+print('rewards',len(rewards),'remaining kana',sum(bool(KANA.search(n)) for u,n,g in catalog))
+with (root/'catalog.js').open('a',encoding='utf8') as f:
+    for name,obj in [('aliases',ALIASES),('rewards',rewards)]:
+        f.write('\nconst '+name+'='+json.dumps(obj,ensure_ascii=False,separators=(',',':'))+';')
+
+assert not any(KANA.search(n) for u,n,g in catalog)
+assert len(rewards)>1800
+assert any(row[:4]==['ida/229742.html','主',1,100] for row in rewards['ida/227573.html'])
+assert all(0 < row[3] <= 100 for entries in rewards.values() for row in entries)
+# Keep the lookup small by limiting it to characters appearing in the search index.
+alphabet=set(''.join(n+g for _,n,g in catalog))
+chars={k:chr(v) if isinstance(v,int) else v for k,v in chars.items()}
+mapping={chr(k):v for k,v in chars.items() if v in alphabet and chr(k)!=v}
+with (root/'catalog.js').open('a',encoding='utf8') as f:
+    f.write('\nconst simplified='+json.dumps(mapping,ensure_ascii=False)+';')
